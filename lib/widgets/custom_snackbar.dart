@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
-import '../core/constants.dart';
+import '../core/utils/constants.dart';
 import '../core/theme/app_images.dart';
 import '../core/theme/app_sizes.dart';
 import '../core/theme/app_theme.dart';
