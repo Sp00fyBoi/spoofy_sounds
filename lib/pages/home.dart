@@ -4,6 +4,7 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/constants.dart';
 import '../domain/providers/sound_provider.dart';
 import '../widgets/custom_snackbar.dart';
+import '../widgets/discord_mode_toggle.dart';
 import '../widgets/upload_sound_dialog.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -32,93 +33,108 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         backgroundColor: AppTheme.darkPrimaryColor,
         actions: [
           IconButton(
+            icon: const Icon(Icons.settings, color: AppTheme.primaryColor),
+            tooltip: 'Settings',
+            onPressed: () {
+              // Your settings navigation
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.upload_file, color: AppTheme.primaryColor),
             tooltip: 'Upload Sounds',
             onPressed: _showUploadDialog,
           ),
         ],
       ),
-      body: soundsAsync.when(
-        data: (allSounds) {
-          if (allSounds.isEmpty) {
-            return const Center(
-              child: Text(
-                'No sounds uploaded yet.\nClick the upload button to add sounds.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppTheme.primaryColor,
-                  fontSize: 18,
-                ),
-              ),
-            );
-          }
+      body: Column(
+        children: [
+          // NEW: Discord Mode Toggle
+          const DiscordModeToggle(),
+          Expanded(
+            child: soundsAsync.when(
+              data: (allSounds) {
+                if (allSounds.isEmpty) {
+                  return const Center(
+                    child: Text(
+                      'No sounds uploaded yet.\nClick the upload button to add sounds.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppTheme.primaryColor,
+                        fontSize: 18,
+                      ),
+                    ),
+                  );
+                }
 
-          // Group sounds by category
-          final Map<String, List<dynamic>> soundsByCategory = {};
-          for (final sound in allSounds) {
-            final category = sound.category ?? 'Uncategorized';
-            soundsByCategory.putIfAbsent(category, () => []);
-            soundsByCategory[category]!.add(sound);
-          }
+                // Group sounds by category
+                final Map<String, List<dynamic>> soundsByCategory = {};
+                for (final sound in allSounds) {
+                  final category = sound.category ?? 'Uncategorized';
+                  soundsByCategory.putIfAbsent(category, () => []);
+                  soundsByCategory[category]!.add(sound);
+                }
 
-          // Get favorites
-          final favorites = allSounds.where((s) => s.isFavorite).toList();
+                // Get favorites
+                final favorites = allSounds.where((s) => s.isFavorite).toList();
 
-          // Sort categories alphabetically
-          final sortedCategories = soundsByCategory.keys.toList()..sort();
+                // Sort categories alphabetically
+                final sortedCategories = soundsByCategory.keys.toList()..sort();
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              // Favorites Section (always first)
-              if (favorites.isNotEmpty)
-                _buildCategoryExpansionTile(
-                  categoryName: 'Favorites',
-                  sounds: favorites,
-                  icon: Icons.star,
-                  categoryColor: Colors.amber,
-                ),
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    // Favorites Section (always first)
+                    if (favorites.isNotEmpty)
+                      _buildCategoryExpansionTile(
+                        categoryName: 'Favorites',
+                        sounds: favorites,
+                        icon: Icons.star,
+                        categoryColor: Colors.amber,
+                      ),
 
-              // Category Sections
-              ...sortedCategories.map((category) {
-                return _buildCategoryExpansionTile(
-                  categoryName: category,
-                  sounds: soundsByCategory[category]!,
-                  icon: _getCategoryIcon(category),
-                  categoryColor: _getCategoryColor(category),
+                    // Category Sections
+                    ...sortedCategories.map((category) {
+                      return _buildCategoryExpansionTile(
+                        categoryName: category,
+                        sounds: soundsByCategory[category]!,
+                        icon: _getCategoryIcon(category),
+                        categoryColor: _getCategoryColor(category),
+                      );
+                    }),
+                  ],
                 );
-              }),
-            ],
-          );
-        },
-        loading: () => const Center(
-          child: CircularProgressIndicator(
-            color: AppTheme.primaryColor,
+              },
+              loading: () => const Center(
+                child: CircularProgressIndicator(
+                  color: AppTheme.primaryColor,
+                ),
+              ),
+              error: (err, _) => Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 64,
+                      color: Colors.red,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Error: $err',
+                      style: const TextStyle(color: Colors.red),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () => ref.invalidate(soundsProvider),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-        error: (err, _) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.error_outline,
-                size: 64,
-                color: Colors.red,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Error: $err',
-                style: const TextStyle(color: Colors.red),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => ref.invalidate(soundsProvider),
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

@@ -413,22 +413,50 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     });
 
     try {
-      final success = await _setupManager.installVirtualCable();
+      // Step 1: Install VB-Cable
+      setState(() {
+        _statusMessage = 'Installing Virtual Audio Cable...';
+      });
 
-      if (success) {
+      final vbSuccess = await _setupManager.installVirtualCable();
+
+      if (!vbSuccess) {
         setState(() {
-          _installationComplete = true;
-          _statusMessage = 'Installation completed! You can now use sounds in Discord.';
-          _currentStep++;
+          _isInstalling = false;
+          _statusMessage = 'VB-Cable installation failed. Please try again or install manually.';
         });
-      } else {
+        return;
+      }
+
+      // Wait a moment for VB-Cable to register
+      await Future.delayed(const Duration(seconds: 2));
+
+      // Step 2: Install Audio Control Module
+      setState(() {
+        _statusMessage = 'Installing audio control module (this may take a minute)...';
+      });
+
+      final moduleSuccess = await _setupManager.ensureAudioModuleInstalled();
+
+      if (!moduleSuccess) {
+        print('Warning: Audio module installation failed, but VB-Cable is installed');
         setState(() {
-          _statusMessage = 'Installation failed. Please try again or install manually.';
+          _statusMessage = 'VB-Cable installed, but audio module setup failed.\nYou can still use manual audio switching.';
         });
       }
+
+      // Mark as complete
+      setState(() {
+        _installationComplete = true;
+        _statusMessage = moduleSuccess
+            ? 'Installation completed! Auto-switching enabled.'
+            : 'Installation completed! Manual switching required.';
+        _currentStep++;
+      });
+
     } catch (e) {
       setState(() {
-        _statusMessage = 'Error: $e';
+        _statusMessage = 'Installation error: $e';
       });
     } finally {
       setState(() {
@@ -436,4 +464,6 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
       });
     }
   }
+
+
 }

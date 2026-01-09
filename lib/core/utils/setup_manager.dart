@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
+import 'audio_router.dart'; // Add this import
 
 class SetupManager {
   static const String _setupCompleteKey = 'virtual_cable_setup_complete';
@@ -66,7 +67,6 @@ class SetupManager {
           print('Copied: $fileName');
         } catch (e) {
           print('Warning: Could not copy $fileName: $e');
-          // Continue anyway - some files might be optional
         }
       }
 
@@ -87,7 +87,7 @@ class SetupManager {
         runInShell: true,
       );
 
-      // Clean up after a delay to ensure installer finishes
+      // Clean up after a delay
       Future.delayed(const Duration(seconds: 5), () async {
         try {
           if (await vbCableDir.exists()) {
@@ -103,5 +103,17 @@ class SetupManager {
       print('Error installing virtual cable: $e');
       return false;
     }
+  }
+
+  // NEW: Check and install audio cmdlets if needed
+  Future<bool> ensureAudioModuleInstalled() async {
+    final isInstalled = await AudioRouter.isAudioModuleInstalled();
+
+    if (!isInstalled) {
+      print('Installing AudioDeviceCmdlets module...');
+      return await AudioRouter.installAudioModule();
+    }
+
+    return true;
   }
 }
